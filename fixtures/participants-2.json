@@ -1,0 +1,29 @@
+{
+	"participants": {
+		"2001": {
+			"member_no": 2001,
+			"first_name": "David",
+			"last_name": "Davidsson",
+			"fee_id": 32339,
+			"checked_in": true,
+			"attended": false,
+			"confirmed": true,
+			"cancelled": false
+		},
+		"2002": {
+			"member_no": 2002,
+			"first_name": "Eva",
+			"last_name": "Evasson",
+			"fee_id": 32339,
+			"checked_in": false,
+			"attended": false,
+			"confirmed": false,
+			"cancelled": false
+		}
+	},
+	"labels": {
+		"project_fee": {
+			"32339": "Deltagare"
+		}
+	}
+}

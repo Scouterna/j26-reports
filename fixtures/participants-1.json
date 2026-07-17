@@ -1,0 +1,40 @@
+{
+	"participants": {
+		"1001": {
+			"member_no": 1001,
+			"first_name": "Astrid",
+			"last_name": "Lindgren",
+			"fee_id": 32348,
+			"checked_in": true,
+			"attended": false,
+			"confirmed": true,
+			"cancelled": false
+		},
+		"1002": {
+			"member_no": 1002,
+			"first_name": "Bengt",
+			"last_name": "Bengtsson",
+			"fee_id": 32341,
+			"checked_in": false,
+			"attended": false,
+			"confirmed": true,
+			"cancelled": false
+		},
+		"1003": {
+			"member_no": 1003,
+			"first_name": "Cancelled",
+			"last_name": "Person",
+			"fee_id": 32341,
+			"checked_in": false,
+			"attended": false,
+			"confirmed": true,
+			"cancelled": true
+		}
+	},
+	"labels": {
+		"project_fee": {
+			"32348": "Ledarfunktionär",
+			"32341": "Ledare"
+		}
+	}
+}
