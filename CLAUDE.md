@@ -44,9 +44,6 @@ Project API — **owns no data, has no database.**
 
 ## Reports
 
-- **staff-roster** (`src/reports/staff-roster/`) — trivial proof-of-concept:
-  merged roster across both projects, check-in filter. Touches only
-  `name`/`fee`/`checked_in`.
 - **staff-dietary** (`src/reports/staff-dietary/`) — the real dietary-per-day
   report. Module layout:
   - `constants.ts` — all hardcoded question/choice tables, taken from the live

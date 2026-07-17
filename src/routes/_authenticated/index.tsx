@@ -28,11 +28,6 @@ const REPORTS: ReportLink[] = [
 			"Kostinformation per dag för funktionärer, ledarfunktionärer och medföljande barn.",
 		to: "/reports/staff-dietary",
 	},
-	{
-		title: "Personalöversikt",
-		description: "Bekräftade personer per projekt, med incheckningsfilter.",
-		to: "/reports/staff-roster",
-	},
 ];
 
 function ReportsIndex() {
