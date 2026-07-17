@@ -1,5 +1,5 @@
 import type { components } from "@scouterna/scoutnet";
-import { cached } from "./cache";
+import { cached, fetchedAtOf } from "./cache";
 import { normalize, scoutnetGet } from "./client";
 import { getAllProjects, type ScoutnetProjectConfig } from "./config";
 
@@ -17,13 +17,16 @@ interface ProjectParticipants {
 	participants: Participant[];
 	/** fee_id -> human-readable fee label. */
 	feeLabels: Record<string, string>;
+	/** When this project's data was last fetched from Scoutnet (epoch ms). */
+	fetchedAt: number | null;
 }
 
 /** Fetch (and cache) the confirmed participants + fee labels for one project. */
 export async function getParticipants(
 	project: ScoutnetProjectConfig,
 ): Promise<ProjectParticipants> {
-	const data = await cached(`participants-${project.id}`, () =>
+	const key = `participants-${project.id}`;
+	const data = await cached(key, () =>
 		scoutnetGet<ParticipantsResponse>(
 			"/project/get/participants",
 			project.id,
@@ -37,7 +40,7 @@ export async function getParticipants(
 	);
 	const feeLabels = normalize(data.labels?.project_fee) ?? {};
 
-	return { participants, feeLabels };
+	return { participants, feeLabels, fetchedAt: fetchedAtOf(key) ?? null };
 }
 
 /** A single person as surfaced across all configured projects. */

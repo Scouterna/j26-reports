@@ -14,6 +14,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as ApiRefreshRouteImport } from './routes/api/refresh'
 import { Route as ApiAppConfigRouteImport } from './routes/api/app-config'
 import { Route as AuthenticatedReportsStaffRosterRouteImport } from './routes/_authenticated/reports.staff-roster'
+import { Route as AuthenticatedReportsStaffDietaryRouteImport } from './routes/_authenticated/reports.staff-dietary'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -40,17 +41,25 @@ const AuthenticatedReportsStaffRosterRoute =
     path: '/reports/staff-roster',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedReportsStaffDietaryRoute =
+  AuthenticatedReportsStaffDietaryRouteImport.update({
+    id: '/reports/staff-dietary',
+    path: '/reports/staff-dietary',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/api/app-config': typeof ApiAppConfigRoute
   '/api/refresh': typeof ApiRefreshRoute
+  '/reports/staff-dietary': typeof AuthenticatedReportsStaffDietaryRoute
   '/reports/staff-roster': typeof AuthenticatedReportsStaffRosterRoute
 }
 export interface FileRoutesByTo {
   '/api/app-config': typeof ApiAppConfigRoute
   '/api/refresh': typeof ApiRefreshRoute
   '/': typeof AuthenticatedIndexRoute
+  '/reports/staff-dietary': typeof AuthenticatedReportsStaffDietaryRoute
   '/reports/staff-roster': typeof AuthenticatedReportsStaffRosterRoute
 }
 export interface FileRoutesById {
@@ -59,19 +68,31 @@ export interface FileRoutesById {
   '/api/app-config': typeof ApiAppConfigRoute
   '/api/refresh': typeof ApiRefreshRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/reports/staff-dietary': typeof AuthenticatedReportsStaffDietaryRoute
   '/_authenticated/reports/staff-roster': typeof AuthenticatedReportsStaffRosterRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/app-config' | '/api/refresh' | '/reports/staff-roster'
+  fullPaths:
+    | '/'
+    | '/api/app-config'
+    | '/api/refresh'
+    | '/reports/staff-dietary'
+    | '/reports/staff-roster'
   fileRoutesByTo: FileRoutesByTo
-  to: '/api/app-config' | '/api/refresh' | '/' | '/reports/staff-roster'
+  to:
+    | '/api/app-config'
+    | '/api/refresh'
+    | '/'
+    | '/reports/staff-dietary'
+    | '/reports/staff-roster'
   id:
     | '__root__'
     | '/_authenticated'
     | '/api/app-config'
     | '/api/refresh'
     | '/_authenticated/'
+    | '/_authenticated/reports/staff-dietary'
     | '/_authenticated/reports/staff-roster'
   fileRoutesById: FileRoutesById
 }
@@ -118,16 +139,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsStaffRosterRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/reports/staff-dietary': {
+      id: '/_authenticated/reports/staff-dietary'
+      path: '/reports/staff-dietary'
+      fullPath: '/reports/staff-dietary'
+      preLoaderRoute: typeof AuthenticatedReportsStaffDietaryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedReportsStaffDietaryRoute: typeof AuthenticatedReportsStaffDietaryRoute
   AuthenticatedReportsStaffRosterRoute: typeof AuthenticatedReportsStaffRosterRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedReportsStaffDietaryRoute: AuthenticatedReportsStaffDietaryRoute,
   AuthenticatedReportsStaffRosterRoute: AuthenticatedReportsStaffRosterRoute,
 }
 

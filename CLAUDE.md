@@ -42,19 +42,31 @@ Project API — **owns no data, has no database.**
    MUI render, `useAppBarTitle(...)`).
 3. Link it from `src/routes/_authenticated/index.tsx`.
 
-## Future work — the real "staff dietary info per day" report
+## Reports
 
-Not built yet. Known complexity to respect when building it:
-- **Days are layered & population-specific.** Presence per day is a multi-select
-  answer, but earlier form questions let people opt out of specific days, and the
-  calculation differs for **staff vs participants vs child-of-staff** (child-of-
-  staff live in the staff project under a different fee + form). Compute per
-  population kind (`project.kind` + fee).
-- **Diet data is consent-gated & sensitive.** Reuse the question-ID map and
-  consent gating from `j26-signupinfo/pyapp/app/scoutnet_forms.py`
-  (`_j26_question_hack_individual`): consent flags `90424`/`90433`, allergies
-  `88199`, preferences `89292`, extra-restricted `88206`, health section `21334`.
-  Apply role-based redaction. `data.ts` should expose the raw `questions` map for
-  the report to decode.
-- The current staff-roster report deliberately touches none of this — only
-  `name` / `fee` / `checked_in`.
+- **staff-roster** (`src/reports/staff-roster/`) — trivial proof-of-concept:
+  merged roster across both projects, check-in filter. Touches only
+  `name`/`fee`/`checked_in`.
+- **staff-dietary** (`src/reports/staff-dietary/`) — the real dietary-per-day
+  report. Module layout:
+  - `constants.ts` — all hardcoded question/choice tables, taken from the live
+    form defs (staff 43853, child 43854, participant 43844). Regenerate via the
+    discovery script if forms change.
+  - `values.ts` — defensive readers (multiselect = **array** of option ids,
+    boolean = `"0"`/`"1"`, text = string).
+  - `populations.ts` — classify `staff`(fee 32207) / `child`(32359, ignore guest
+    32810) from the staff project; `leader-staff` from participants (fee 32348
+    **or** checkbox `89316`). Dedupe by `member_no`, priority staff>leader>child.
+  - `presence.ts` — staff/child period model: `presentDays = ⋃(selected-period
+    days) − ⋃(absence days of checked periods)`; **child `91058` is positive**
+    (attend-days, not absence); leader-staff fixed **25 Jul–1 Aug**.
+  - `diet.ts` — allergens/prefs unified by Swedish label across the two form
+    schemas; section gates; consent `90424` gates diet **only for leader-staff**
+    (staff/child forms have no consent question).
+  - `core.ts` — server-only orchestration (`runStaffDietaryReport`): fetch →
+    classify → dedupe → presence+diet → filter → aggregates. **Not** a server fn,
+    so both `report.ts` and `export.ts` reuse it.
+  - `report.ts` / `export.ts` — the `createServerFn` entry points (auth-gated).
+    Keep server-only imports (data/cache/node:fs, node-xlsx) reachable **only**
+    through a server-fn handler or `core.ts`; a plain exported fn that pulls them
+    into a client-imported module breaks the browser build.

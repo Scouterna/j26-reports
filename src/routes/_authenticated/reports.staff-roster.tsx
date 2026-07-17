@@ -13,6 +13,7 @@ import {
 	Typography,
 } from "@mui/material";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { PendingReport } from "#/lib/pending";
 import { useAppBarTitle } from "#/lib/use-app-bar-title";
 import { getStaffRoster } from "#/reports/staff-roster/report";
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/_authenticated/reports/staff-roster")({
 	loaderDeps: ({ search }) => ({ onlyCheckedIn: search.onlyCheckedIn }),
 	loader: ({ deps }) =>
 		getStaffRoster({ data: { onlyCheckedIn: deps.onlyCheckedIn } }),
+	pendingComponent: PendingReport,
 	component: StaffRosterPage,
 });
 

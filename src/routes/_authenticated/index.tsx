@@ -23,6 +23,12 @@ interface ReportLink {
 
 const REPORTS: ReportLink[] = [
 	{
+		title: "Kostrapport funktionärer",
+		description:
+			"Kostinformation per dag för funktionärer, ledarfunktionärer och medföljande barn.",
+		to: "/reports/staff-dietary",
+	},
+	{
 		title: "Personalöversikt",
 		description: "Bekräftade personer per projekt, med incheckningsfilter.",
 		to: "/reports/staff-roster",
@@ -30,12 +36,12 @@ const REPORTS: ReportLink[] = [
 ];
 
 function ReportsIndex() {
-	useAppBarTitle("Rapporter");
+	useAppBarTitle("Specialrapporter");
 
 	return (
 		<>
 			<Typography variant="h4" component="h1" gutterBottom>
-				Rapporter
+				Specialrapporter
 			</Typography>
 			<Paper variant="outlined">
 				<List disablePadding>

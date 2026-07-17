@@ -18,8 +18,8 @@ export const Route = createFileRoute("/api/app-config")({
 						{
 							type: "page",
 							id: "page_reports",
-							label: "Rapporter",
-							icon: "file-chart-column",
+							label: "Specialrapporter",
+							icon: "report",
 							path: "/_services/reports",
 						},
 					],
