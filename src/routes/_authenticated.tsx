@@ -42,7 +42,16 @@ function AuthenticatedLayout() {
 
 	return (
 		<UserContext.Provider value={user as AppUser}>
-			<Container maxWidth="lg" sx={{ mt: 1, mb: 4 }}>
+			<Container
+				maxWidth="lg"
+				sx={{
+					py: 2,
+					height: "100dvh",
+					display: "flex",
+					flexDirection: "column",
+					minHeight: 0,
+				}}
+			>
 				<Outlet />
 			</Container>
 		</UserContext.Provider>

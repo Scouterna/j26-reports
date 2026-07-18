@@ -1,10 +1,13 @@
 import DownloadIcon from "@mui/icons-material/Download";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import {
 	Box,
 	Button,
 	Checkbox,
 	Chip,
+	Collapse,
 	Dialog,
 	DialogActions,
 	DialogContent,
@@ -26,7 +29,6 @@ import {
 	TableCell,
 	TableContainer,
 	TableHead,
-	TablePagination,
 	TableRow,
 	Tabs,
 	Typography,
@@ -39,8 +41,9 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import dayjs from "dayjs";
-import { useEffect, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { BASE } from "#/lib/base";
 import { PendingReport } from "#/lib/pending";
 import { useAppBarTitle } from "#/lib/use-app-bar-title";
@@ -109,6 +112,7 @@ function StaffDietaryPage() {
 	const router = useRouter();
 
 	const [refreshing, setRefreshing] = useState(false);
+	const [filtersOpen, setFiltersOpen] = useState(true);
 	// A download must be acknowledged each time (sensitive data leaves the app).
 	const [pendingFormat, setPendingFormat] = useState<"csv" | "xlsx" | null>(
 		null,
@@ -154,7 +158,7 @@ function StaffDietaryPage() {
 	}
 
 	return (
-		<Stack spacing={2}>
+		<Stack spacing={2} sx={{ flex: 1, minHeight: 0 }}>
 			<Dialog
 				open={pendingFormat !== null}
 				onClose={() => setPendingFormat(null)}
@@ -201,10 +205,12 @@ function StaffDietaryPage() {
 				alignItems="center"
 				flexWrap="wrap"
 				gap={1}
+				sx={{ borderBottom: 1, borderColor: "divider" }}
 			>
-				<Typography variant="h4" component="h1">
-					Kostrapport funktionärer
-				</Typography>
+				<Tabs value={search.tab} onChange={(_, v) => patch({ tab: v })}>
+					<Tab label="Personer" value="people" />
+					<Tab label="Sammanställning" value="summary" />
+				</Tabs>
 				<Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
 					<Typography variant="body2" color="text.secondary">
 						Senast uppdaterad:{" "}
@@ -216,7 +222,8 @@ function StaffDietaryPage() {
 						size="small"
 						startIcon={<RefreshIcon />}
 						onClick={handleRefresh}
-						disabled={refreshing}
+						loading={refreshing}
+						loadingPosition="start"
 					>
 						Uppdatera
 					</Button>
@@ -239,123 +246,144 @@ function StaffDietaryPage() {
 				</Stack>
 			</Stack>
 
-			<Paper variant="outlined" sx={{ p: 2 }}>
-				<LocalizationProvider dateAdapter={AdapterDayjs}>
-					<Stack direction="row" flexWrap="wrap" gap={2} alignItems="center">
-						<FormControlLabel
-							control={
-								<Switch
-									checked={search.onlyCheckedIn}
-									onChange={(e) => patch({ onlyCheckedIn: e.target.checked })}
-								/>
-							}
-							label="Endast incheckade"
-						/>
-
-						<FormControl size="small" sx={{ minWidth: 200 }}>
-							<InputLabel>Deltagartyper</InputLabel>
-							<Select
-								multiple
-								value={search.populations}
-								input={<OutlinedInput label="Deltagartyper" />}
-								renderValue={(sel) =>
-									sel
-										.map(
-											(k) =>
-												result.populations.find((p) => p.key === k)?.label ?? k,
-										)
-										.join(", ")
+			<Paper variant="outlined" sx={{ p: 1.5 }}>
+				<Stack direction="row" alignItems="center" gap={1}>
+					<Button
+						size="small"
+						color="inherit"
+						onClick={() => setFiltersOpen((o) => !o)}
+						startIcon={filtersOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+					>
+						Filter
+					</Button>
+					<Typography
+						variant="body2"
+						color="text.secondary"
+						sx={{ ml: "auto" }}
+					>
+						{result.people.length} av {result.totalBeforeFilters}
+					</Typography>
+				</Stack>
+				<Collapse in={filtersOpen} timeout={0} unmountOnExit>
+					<LocalizationProvider dateAdapter={AdapterDayjs}>
+						<Stack
+							direction="row"
+							flexWrap="wrap"
+							gap={2}
+							alignItems="center"
+							sx={{ pt: 2 }}
+						>
+							<FormControlLabel
+								control={
+									<Switch
+										checked={search.onlyCheckedIn}
+										onChange={(e) => patch({ onlyCheckedIn: e.target.checked })}
+									/>
 								}
-								onChange={(e) =>
+								label="Endast incheckade"
+							/>
+
+							<FormControl size="small" sx={{ minWidth: 200 }}>
+								<InputLabel>Deltagartyper</InputLabel>
+								<Select
+									multiple
+									value={search.populations}
+									input={<OutlinedInput label="Deltagartyper" />}
+									renderValue={(sel) =>
+										sel
+											.map(
+												(k) =>
+													result.populations.find((p) => p.key === k)?.label ??
+													k,
+											)
+											.join(", ")
+									}
+									onChange={(e) =>
+										patch({
+											populations: (typeof e.target.value === "string"
+												? e.target.value.split(",")
+												: e.target.value
+											).filter(isPopulation),
+										})
+									}
+								>
+									{POPULATION_KEYS.map((k) => (
+										<MenuItem key={k} value={k}>
+											<Checkbox checked={search.populations.includes(k)} />
+											<ListItemText
+												primary={
+													result.populations.find((p) => p.key === k)?.label ??
+													k
+												}
+											/>
+										</MenuItem>
+									))}
+								</Select>
+							</FormControl>
+
+							<DatePicker
+								label="Från"
+								value={search.dayFrom ? dayjs(search.dayFrom) : null}
+								minDate={CAMP_MIN}
+								maxDate={CAMP_MAX}
+								onChange={(v) =>
 									patch({
-										populations: (typeof e.target.value === "string"
-											? e.target.value.split(",")
-											: e.target.value
-										).filter(isPopulation),
+										dayFrom: v?.isValid() ? v.format("YYYY-MM-DD") : undefined,
 									})
 								}
-							>
-								{POPULATION_KEYS.map((k) => (
-									<MenuItem key={k} value={k}>
-										<Checkbox checked={search.populations.includes(k)} />
-										<ListItemText
-											primary={
-												result.populations.find((p) => p.key === k)?.label ?? k
-											}
-										/>
-									</MenuItem>
-								))}
-							</Select>
-						</FormControl>
+								slotProps={{
+									field: { clearable: true },
+									textField: { size: "small", sx: { width: 150 } },
+								}}
+							/>
+							<DatePicker
+								label="Till"
+								value={search.dayTo ? dayjs(search.dayTo) : null}
+								minDate={CAMP_MIN}
+								maxDate={CAMP_MAX}
+								onChange={(v) =>
+									patch({
+										dayTo: v?.isValid() ? v.format("YYYY-MM-DD") : undefined,
+									})
+								}
+								slotProps={{
+									field: { clearable: true },
+									textField: { size: "small", sx: { width: 150 } },
+								}}
+							/>
 
-						<DatePicker
-							label="Från"
-							value={search.dayFrom ? dayjs(search.dayFrom) : null}
-							minDate={CAMP_MIN}
-							maxDate={CAMP_MAX}
-							onChange={(v) =>
-								patch({
-									dayFrom: v?.isValid() ? v.format("YYYY-MM-DD") : undefined,
-								})
-							}
-							slotProps={{
-								field: { clearable: true },
-								textField: { size: "small", sx: { width: 150 } },
-							}}
-						/>
-						<DatePicker
-							label="Till"
-							value={search.dayTo ? dayjs(search.dayTo) : null}
-							minDate={CAMP_MIN}
-							maxDate={CAMP_MAX}
-							onChange={(v) =>
-								patch({
-									dayTo: v?.isValid() ? v.format("YYYY-MM-DD") : undefined,
-								})
-							}
-							slotProps={{
-								field: { clearable: true },
-								textField: { size: "small", sx: { width: 150 } },
-							}}
-						/>
-
-						<FormControlLabel
-							control={
-								<Switch
-									checked={search.staffDatesConfirmed}
-									onChange={(e) =>
-										patch({ staffDatesConfirmed: e.target.checked })
-									}
-								/>
-							}
-							label="Endast funktionärer med bekräftade datum"
-						/>
-
-						<Typography
-							variant="body2"
-							color="text.secondary"
-							sx={{ ml: "auto" }}
-						>
-							{result.people.length} av {result.totalBeforeFilters}
-						</Typography>
-					</Stack>
-				</LocalizationProvider>
+							<FormControlLabel
+								control={
+									<Switch
+										checked={search.staffDatesConfirmed}
+										onChange={(e) =>
+											patch({ staffDatesConfirmed: e.target.checked })
+										}
+									/>
+								}
+								label="Endast funktionärer med bekräftade datum"
+							/>
+						</Stack>
+					</LocalizationProvider>
+				</Collapse>
 			</Paper>
 
-			<Tabs
-				value={search.tab}
-				onChange={(_, v) => patch({ tab: v })}
-				sx={{ borderBottom: 1, borderColor: "divider" }}
+			<Box
+				sx={{
+					flex: 1,
+					minHeight: 0,
+					display: "flex",
+					flexDirection: "column",
+				}}
 			>
-				<Tab label="Personer" value="people" />
-				<Tab label="Sammanställning" value="summary" />
-			</Tabs>
-
-			{search.tab === "people" ? (
-				<PeopleTable result={result} />
-			) : (
-				<SummaryView result={result} />
-			)}
+				{search.tab === "people" ? (
+					<PeopleTable result={result} />
+				) : (
+					<Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+						<SummaryView result={result} />
+					</Box>
+				)}
+			</Box>
 		</Stack>
 	);
 }
@@ -368,10 +396,29 @@ function dayLabel(iso: string): string {
 	return `${Number(d)}/${Number(m)}`;
 }
 
+// Fixed body-row height, enforced in CSS (`& tbody tr`) and used as the exact
+// virtualizer size — no per-row measurement needed.
+const ROW_HEIGHT = 41;
+
+// Fixed column widths. Virtualization constantly swaps which rows are mounted, so
+// the table must use a fixed layout (widths derived from the header, not the
+// currently-visible rows) — otherwise widths would jitter as you scroll.
+const COL = {
+	name: 200,
+	memberNo: 92,
+	population: 150,
+	checkedIn: 96,
+	datesConfirmed: 40,
+	days: 64,
+	diet: 34,
+	other: 220,
+	day: 34,
+} as const;
+
 /** Header cell whose label reads bottom-to-top, bottom-aligned. */
-function VerticalHeader({ label }: { label: string }) {
+function VerticalHeader({ label, width }: { label: string; width: number }) {
 	return (
-		<TableCell align="center" sx={{ p: 0.5, verticalAlign: "bottom" }}>
+		<TableCell align="center" sx={{ p: 0.5, verticalAlign: "bottom", width }}>
 			<Box
 				sx={{
 					writingMode: "vertical-rl",
@@ -386,13 +433,22 @@ function VerticalHeader({ label }: { label: string }) {
 	);
 }
 
-function PeopleTable({ result }: { result: Result }) {
-	const [page, setPage] = useState(0);
-	const rowsPerPage = 50;
+// Memoized: a filter-panel toggle re-renders the page but not this heavy,
+// virtualized table (its `result` prop keeps the same reference until the
+// loader re-runs), so the toggle stays snappy.
+const PeopleTable = memo(function PeopleTable({ result }: { result: Result }) {
 	const dietLabels = [...result.allergenLabels, ...result.preferenceLabels];
 	const days = result.days;
 	const totalCols = 6 + dietLabels.length + 1 + days.length;
-	const yes = { color: "success.main", fontWeight: 700 } as const;
+	const totalWidth =
+		COL.name +
+		COL.memberNo +
+		COL.population +
+		COL.checkedIn +
+		COL.datesConfirmed +
+		COL.days +
+		COL.other +
+		(dietLabels.length + days.length) * COL.diet;
 	// Keep the name column pinned while the wide matrix scrolls horizontally.
 	const stickyName = {
 		position: "sticky",
@@ -402,104 +458,150 @@ function PeopleTable({ result }: { result: Result }) {
 		borderRightColor: "divider",
 	} as const;
 
-	// Reset to first page whenever the filtered set changes.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reset on data change
-	useEffect(() => setPage(0), [result]);
+	const rows = result.people;
 
-	const rows = result.people.slice(
-		page * rowsPerPage,
-		page * rowsPerPage + rowsPerPage,
-	);
+	// Virtualize the body: only the rows near the viewport are mounted, so the
+	// wide matrix stays fast no matter how many people match. Top/bottom spacer
+	// rows preserve the true scroll height. Rows are a fixed ROW_HEIGHT (pinned in
+	// CSS), so the size estimate is exact and no per-row measurement is needed.
+	// initialRect keeps the SSR and first client render identical.
+	const scrollRef = useRef<HTMLDivElement>(null);
+	const virtualizer = useVirtualizer({
+		count: rows.length,
+		getScrollElement: () => scrollRef.current,
+		estimateSize: () => ROW_HEIGHT,
+		overscan: 16,
+		initialRect: { width: totalWidth, height: 800 },
+	});
+	const items = virtualizer.getVirtualItems();
+	const paddingTop = items.length ? items[0].start : 0;
+	const paddingBottom = items.length
+		? virtualizer.getTotalSize() - items[items.length - 1].end
+		: 0;
 
 	return (
-		<Paper variant="outlined">
-			<TableContainer>
-				<Table size="small" stickyHeader sx={{ minWidth: 900 }}>
+		<Paper
+			variant="outlined"
+			sx={{
+				flex: 1,
+				minHeight: 0,
+				display: "flex",
+				flexDirection: "column",
+			}}
+		>
+			<TableContainer
+				ref={scrollRef}
+				sx={{ flex: 1, minHeight: 0, overflow: "auto" }}
+			>
+				<Table
+					size="small"
+					stickyHeader
+					sx={{
+						width: totalWidth,
+						minWidth: totalWidth,
+						tableLayout: "fixed",
+						// Vertical dividers between every column.
+						"& td, & th": {
+							borderRight: "1px solid",
+							borderRightColor: "divider",
+						},
+						"& td:last-of-type, & th:last-of-type": { borderRight: 0 },
+						// Pin every body row to a fixed height. This makes the
+						// virtualizer's fixed size estimate exact (no drift/blank rows)
+						// WITHOUT measureElement, so we avoid a ResizeObserver per row and
+						// the measurement-triggered re-renders — both of which generate
+						// churn that the cycle collector then has to clean up.
+						"& tbody tr": { height: ROW_HEIGHT },
+						// Body cells are plain <td> styled once here via classes, not
+						// per-cell `sx`. Per-cell sx re-runs emotion's styleFunctionSx +
+						// serializeStyles for every cell on every render; with a wide
+						// matrix that's thousands of serializations per keystroke (the
+						// dominant cost in the profiled toggle lag).
+						"& tbody td": {
+							padding: "6px 12px",
+							fontSize: "0.875rem",
+							lineHeight: 1.43,
+							borderBottom: "1px solid",
+							borderBottomColor: "divider",
+							verticalAlign: "middle",
+							overflow: "hidden",
+						},
+						"& tbody td.num": { textAlign: "right" },
+						"& tbody td.center": { textAlign: "center", padding: "6px 4px" },
+						"& tbody td.yes": {
+							textAlign: "center",
+							padding: "6px 4px",
+							color: "success.main",
+							fontWeight: 700,
+						},
+						"& tbody td.clip": {
+							whiteSpace: "nowrap",
+							textOverflow: "ellipsis",
+						},
+						"& tbody td.name": {
+							position: "sticky",
+							left: 0,
+							zIndex: 1,
+							bgcolor: "background.paper",
+						},
+						"& tbody td.consent": {
+							color: "text.secondary",
+							fontStyle: "italic",
+						},
+					}}
+				>
 					<TableHead>
 						<TableRow>
 							<TableCell
-								sx={{ ...stickyName, verticalAlign: "bottom", zIndex: 3 }}
+								sx={{
+									...stickyName,
+									verticalAlign: "bottom",
+									zIndex: 3,
+									width: COL.name,
+								}}
 							>
 								Namn
 							</TableCell>
-							<TableCell align="right" sx={{ verticalAlign: "bottom" }}>
+							<TableCell
+								align="right"
+								sx={{ verticalAlign: "bottom", width: COL.memberNo }}
+							>
 								Medlemsnr
 							</TableCell>
-							<TableCell sx={{ verticalAlign: "bottom" }}>
+							<TableCell
+								sx={{ verticalAlign: "bottom", width: COL.population }}
+							>
 								Deltagartyp
 							</TableCell>
-							<TableCell align="center" sx={{ verticalAlign: "bottom" }}>
+							<TableCell
+								align="center"
+								sx={{ verticalAlign: "bottom", width: COL.checkedIn }}
+							>
 								Incheckad
 							</TableCell>
-							<VerticalHeader label="Datum bekräftat" />
-							<TableCell align="right" sx={{ verticalAlign: "bottom" }}>
+							<VerticalHeader
+								label="Datum bekräftat"
+								width={COL.datesConfirmed}
+							/>
+							<TableCell
+								align="right"
+								sx={{ verticalAlign: "bottom", width: COL.days }}
+							>
 								Dagar
 							</TableCell>
 							{dietLabels.map((label) => (
-								<VerticalHeader key={label} label={label} />
+								<VerticalHeader key={label} label={label} width={COL.diet} />
 							))}
-							<TableCell sx={{ verticalAlign: "bottom" }}>Övrigt</TableCell>
+							<TableCell sx={{ verticalAlign: "bottom", width: COL.other }}>
+								Övrigt
+							</TableCell>
 							{days.map((d) => (
-								<VerticalHeader key={d} label={dayLabel(d)} />
+								<VerticalHeader key={d} label={dayLabel(d)} width={COL.day} />
 							))}
 						</TableRow>
 					</TableHead>
 					<TableBody>
-						{rows.map((p) => {
-							const has = new Set([...p.allergens, ...p.preferences]);
-							const present = new Set(p.presentDays);
-							return (
-								<TableRow key={`${p.population}-${p.memberNo}-${p.name}`}>
-									<TableCell
-										sx={{ ...stickyName, whiteSpace: "nowrap", zIndex: 1 }}
-									>
-										{p.name}
-									</TableCell>
-									<TableCell align="right">{p.memberNo ?? ""}</TableCell>
-									<TableCell sx={{ whiteSpace: "nowrap" }}>
-										{p.populationLabel}
-									</TableCell>
-									<TableCell align="center">
-										<Chip
-											size="small"
-											label={p.checkedIn ? "Ja" : "Nej"}
-											color={p.checkedIn ? "success" : "default"}
-											variant={p.checkedIn ? "filled" : "outlined"}
-										/>
-									</TableCell>
-									<TableCell align="center" sx={yes}>
-										{p.datesConfirmed ? "Ja" : ""}
-									</TableCell>
-									<TableCell align="right">{p.presentDays.length}</TableCell>
-									{p.consentMissing ? (
-										<TableCell colSpan={dietLabels.length + 1}>
-											<Typography
-												variant="body2"
-												color="text.secondary"
-												fontStyle="italic"
-											>
-												Samtycke till kostinformation saknas
-											</Typography>
-										</TableCell>
-									) : (
-										<>
-											{dietLabels.map((label) => (
-												<TableCell key={label} align="center" sx={yes}>
-													{has.has(label) ? "Ja" : ""}
-												</TableCell>
-											))}
-											<TableCell sx={{ minWidth: 200 }}>{p.other}</TableCell>
-										</>
-									)}
-									{days.map((d) => (
-										<TableCell key={d} align="center" sx={yes}>
-											{present.has(d) ? "Ja" : ""}
-										</TableCell>
-									))}
-								</TableRow>
-							);
-						})}
-						{result.people.length === 0 && (
+						{rows.length === 0 ? (
 							<TableRow>
 								<TableCell colSpan={totalCols}>
 									<Typography
@@ -511,21 +613,74 @@ function PeopleTable({ result }: { result: Result }) {
 									</Typography>
 								</TableCell>
 							</TableRow>
+						) : (
+							<>
+								{paddingTop > 0 && (
+									<tr style={{ height: paddingTop }}>
+										<td colSpan={totalCols} style={{ padding: 0, border: 0 }} />
+									</tr>
+								)}
+								{items.map((vi) => {
+									const p = rows[vi.index];
+									const has = new Set([...p.allergens, ...p.preferences]);
+									const present = new Set(p.presentDays);
+									return (
+										<tr key={`${p.population}-${p.memberNo}-${p.name}`}>
+											<td className="name clip" title={p.name}>
+												{p.name}
+											</td>
+											<td className="num">{p.memberNo ?? ""}</td>
+											<td className="clip">{p.populationLabel}</td>
+											<td className="center">
+												<Chip
+													size="small"
+													label={p.checkedIn ? "Ja" : "Nej"}
+													color={p.checkedIn ? "success" : "default"}
+													variant={p.checkedIn ? "filled" : "outlined"}
+												/>
+											</td>
+											<td className="yes">{p.datesConfirmed ? "Ja" : ""}</td>
+											<td className="num">{p.presentDays.length}</td>
+											{p.consentMissing ? (
+												<td
+													className="clip consent"
+													colSpan={dietLabels.length + 1}
+												>
+													Samtycke till kostinformation saknas
+												</td>
+											) : (
+												<>
+													{dietLabels.map((label) => (
+														<td key={label} className="yes">
+															{has.has(label) ? "Ja" : ""}
+														</td>
+													))}
+													<td className="clip" title={p.other}>
+														{p.other}
+													</td>
+												</>
+											)}
+											{days.map((d) => (
+												<td key={d} className="yes">
+													{present.has(d) ? "Ja" : ""}
+												</td>
+											))}
+										</tr>
+									);
+								})}
+								{paddingBottom > 0 && (
+									<tr style={{ height: paddingBottom }}>
+										<td colSpan={totalCols} style={{ padding: 0, border: 0 }} />
+									</tr>
+								)}
+							</>
 						)}
 					</TableBody>
 				</Table>
 			</TableContainer>
-			<TablePagination
-				component="div"
-				count={result.people.length}
-				page={page}
-				onPageChange={(_, p) => setPage(p)}
-				rowsPerPage={rowsPerPage}
-				rowsPerPageOptions={[rowsPerPage]}
-			/>
 		</Paper>
 	);
-}
+});
 
 function SummaryView({ result }: { result: Result }) {
 	const { aggregates } = result;
