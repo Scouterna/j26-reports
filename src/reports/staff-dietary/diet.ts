@@ -1,4 +1,9 @@
-import { type DietSchema, PARTICIPANT_DIET, STAFF_DIET } from "./constants";
+import {
+	CHILD_DIET,
+	type DietSchema,
+	PARTICIPANT_DIET,
+	STAFF_DIET,
+} from "./constants";
 import type { ClassifiedPerson } from "./populations";
 import { asBool, asText, type QuestionMap } from "./values";
 
@@ -13,9 +18,16 @@ export interface DietInfo {
 	other: string;
 }
 
-/** staff + child answer the staff form; leader-staff answer the participant form. */
+/** Each population answers its own form: staff 43853, child 43854, leader 43844. */
 function schemaFor(person: ClassifiedPerson): DietSchema {
-	return person.population === "leader-staff" ? PARTICIPANT_DIET : STAFF_DIET;
+	switch (person.population) {
+		case "leader-staff":
+			return PARTICIPANT_DIET;
+		case "child":
+			return CHILD_DIET;
+		default:
+			return STAFF_DIET;
+	}
 }
 
 export function computeDiet(person: ClassifiedPerson): DietInfo {

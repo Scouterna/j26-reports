@@ -201,7 +201,11 @@ export interface DietSchema {
 	consent?: string;
 }
 
-/** Staff form 43853 — also used by children (form 43854 reuses these IDs). */
+/**
+ * Staff form 43853. Children answer a *different* form (43854) with its own IDs
+ * — see CHILD_DIET; do not reuse this schema for them. Consent (90431) gates
+ * diet, same as the child and leader-staff forms.
+ */
 export const STAFF_DIET: DietSchema = {
 	allergens: {
 		"88271": "Fisk",
@@ -229,7 +233,43 @@ export const STAFF_DIET: DietSchema = {
 	allergenGate: "88258",
 	preferenceGate: "89331",
 	freeText: "88286",
-	// No consent question on the staff/child forms.
+	consent: "90431",
+};
+
+/**
+ * Child form 43854 — its own dietary question IDs, distinct from the staff
+ * form. Dietary info was enabled on this form after the initial build, so these
+ * were discovered from the live form def (questions endpoint, form_id=43854).
+ * The consent question (90437) gates diet, mirroring the leader-staff form.
+ */
+export const CHILD_DIET: DietSchema = {
+	allergens: {
+		"88331": "Fisk",
+		"88264": "Ägg",
+		"88262": "Laktos",
+		"88261": "Mjölkprotein",
+		"88288": "Soja",
+		"88313": "Blötdjur",
+		"88338": "Gluten",
+		"88330": "Kräftdjur",
+		"89346": "Nötter",
+		"89347": "Sesam",
+		"89348": "Selleri",
+		"89349": "Senap",
+		"89350": "Sulfit",
+	},
+	preferences: {
+		"89351": "Äter ej nötkött",
+		"89352": "Äter ej fläskkött",
+		"89353": "Halal",
+		"89354": "Vegan",
+		"89355": "Lakto-ovo-vegetarian",
+		"89356": "Pescetarian",
+	},
+	allergenGate: "88267",
+	preferenceGate: "89345",
+	freeText: "88270",
+	consent: "90437",
 };
 
 /** Participants form 43844 — used by leader-staff. */

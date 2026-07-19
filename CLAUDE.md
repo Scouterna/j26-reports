@@ -57,9 +57,11 @@ Project API — **owns no data, has no database.**
   - `presence.ts` — staff/child period model: `presentDays = ⋃(selected-period
     days) − ⋃(absence days of checked periods)`; **child `91058` is positive**
     (attend-days, not absence); leader-staff fixed **25 Jul–1 Aug**.
-  - `diet.ts` — allergens/prefs unified by Swedish label across the two form
-    schemas; section gates; consent `90424` gates diet **only for leader-staff**
-    (staff/child forms have no consent question).
+  - `diet.ts` — allergens/prefs unified by Swedish label across **three** form
+    schemas (`STAFF_DIET` 43853, `CHILD_DIET` 43854, `PARTICIPANT_DIET` 43844 —
+    each has its own question IDs); section gates; consent gates diet for **all
+    three** populations — staff `90431`, child `90437`, leader-staff `90424`
+    (diet hidden unless consent is "1").
   - `core.ts` — server-only orchestration (`runStaffDietaryReport`): fetch →
     classify → dedupe → presence+diet → filter → aggregates. **Not** a server fn,
     so both `report.ts` and `export.ts` reuse it.
