@@ -46,8 +46,9 @@ import dayjs from "dayjs";
 import { memo, useRef, useState } from "react";
 import { BASE } from "#/lib/base";
 import { PendingReport } from "#/lib/pending";
+import { guardReport } from "#/lib/report-guard";
 import { useAppBarTitle } from "#/lib/use-app-bar-title";
-import type { PopulationKind } from "#/reports/staff-dietary/constants";
+import type { PopulationKind } from "#/reports/shared/camp";
 import { exportStaffDietary } from "#/reports/staff-dietary/export";
 import {
 	getStaffDietaryReport,
@@ -92,6 +93,8 @@ export const Route = createFileRoute("/_authenticated/reports/staff-dietary")({
 			s.staffDatesConfirmed === true || s.staffDatesConfirmed === "true",
 		tab: s.tab === "summary" ? "summary" : "people",
 	}),
+	// UI guard only; the server fns enforce the role themselves.
+	beforeLoad: ({ context }) => guardReport(context.user, "staff-dietary"),
 	loaderDeps: ({ search }) => ({
 		onlyCheckedIn: search.onlyCheckedIn,
 		populations: search.populations,

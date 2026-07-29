@@ -6,7 +6,7 @@ import {
 	POPULATION_PRIORITY,
 	type PopulationKind,
 	Q_LEADER_CHECKBOX,
-} from "./constants";
+} from "./camp";
 import { asBool, type QuestionMap } from "./values";
 
 export interface ClassifiedPerson {

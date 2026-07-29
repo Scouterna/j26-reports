@@ -1,27 +1,15 @@
 import {
-	getParticipantsProject,
-	getStaffProject,
-} from "#/server/scoutnet/config";
-import { getParticipants } from "#/server/scoutnet/data";
-import {
 	ALL_DAYS,
-	ALLERGEN_LABELS,
 	type IsoDate,
 	POPULATION_LABELS,
 	type PopulationKind,
-	PREFERENCE_LABELS,
 	Q_STAFF_DATES_CONFIRMED,
-} from "./constants";
+} from "#/reports/shared/camp";
+import { loadStaffPeople } from "#/reports/shared/people";
+import { computePresentDays } from "#/reports/shared/presence";
+import { asBool } from "#/reports/shared/values";
+import { ALLERGEN_LABELS, PREFERENCE_LABELS } from "./constants";
 import { computeDiet } from "./diet";
-import {
-	type ClassifiedPerson,
-	classifyParticipantsProject,
-	classifyStaffProject,
-	dedupe,
-	toClassified,
-} from "./populations";
-import { computePresentDays } from "./presence";
-import { asBool } from "./values";
 
 export interface DietaryPerson {
 	memberNo: number | null;
@@ -74,35 +62,6 @@ export interface StaffDietaryResult {
 	totalBeforeFilters: number;
 	/** ISO time the underlying Scoutnet data was last fetched (oldest project). */
 	dataFetchedAt: string | null;
-}
-
-/** Fetch, classify and dedupe every in-scope person across both projects. */
-async function loadPeople(): Promise<{
-	people: ClassifiedPerson[];
-	dataFetchedAt: number | null;
-}> {
-	const [staff, participants] = await Promise.all([
-		getParticipants(getStaffProject()),
-		getParticipants(getParticipantsProject()),
-	]);
-
-	const classified: ClassifiedPerson[] = [];
-	for (const p of staff.participants) {
-		const pop = classifyStaffProject(p);
-		if (pop) classified.push(toClassified(p, pop));
-	}
-	for (const p of participants.participants) {
-		const pop = classifyParticipantsProject(p);
-		if (pop) classified.push(toClassified(p, pop));
-	}
-
-	// The report is only as fresh as its oldest source project.
-	const times = [staff.fetchedAt, participants.fetchedAt].filter(
-		(n): n is number => n != null,
-	);
-	const dataFetchedAt = times.length ? Math.min(...times) : null;
-
-	return { people: dedupe(classified), dataFetchedAt };
 }
 
 function matchesFilters(
@@ -179,7 +138,7 @@ function buildAggregates(
 export async function runStaffDietaryReport(
 	filters: StaffDietaryFilters,
 ): Promise<StaffDietaryResult> {
-	const { people: classified, dataFetchedAt } = await loadPeople();
+	const { people: classified, dataFetchedAt } = await loadStaffPeople();
 
 	const all: DietaryPerson[] = classified.map((person) => {
 		const diet = computeDiet(person);

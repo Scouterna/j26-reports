@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getCookie } from "@tanstack/react-start/server";
 import { verifyAndGetUser } from "#/lib/auth";
+import { hasAnyReportRole } from "#/lib/reports";
 
 export const Route = createFileRoute("/api/app-config")({
 	server: {
@@ -9,7 +10,7 @@ export const Route = createFileRoute("/api/app-config")({
 				const token = getCookie("j26-auth_access-token");
 				const user = token ? await verifyAndGetUser(token) : null;
 
-				if (!user || user.roles.length === 0) {
+				if (!user || !hasAnyReportRole(user.roles)) {
 					return new Response("Unauthorized", { status: 401 });
 				}
 

@@ -1,11 +1,11 @@
+import type { ClassifiedPerson } from "#/reports/shared/populations";
+import { asBool, asText, type QuestionMap } from "#/reports/shared/values";
 import {
 	CHILD_DIET,
 	type DietSchema,
 	PARTICIPANT_DIET,
 	STAFF_DIET,
 } from "./constants";
-import type { ClassifiedPerson } from "./populations";
-import { asBool, asText, type QuestionMap } from "./values";
 
 export interface DietInfo {
 	/** true when a consent gate exists (leader-staff) and was not given. */

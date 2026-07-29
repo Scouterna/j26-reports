@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import xlsx from "node-xlsx";
-import { requireUser } from "#/server/auth";
+import { roleForReport } from "#/lib/reports";
+import { requireReportRole } from "#/server/auth";
 import { withLogging } from "#/server/utils";
 import {
 	runStaffDietaryReport,
@@ -77,7 +78,7 @@ export const exportStaffDietary = createServerFn({ method: "POST" })
 	.validator((input: ExportInput) => input)
 	.handler(({ data }) =>
 		withLogging("exportStaffDietary", async (): Promise<ExportFile> => {
-			await requireUser();
+			await requireReportRole({ data: roleForReport("staff-dietary") });
 			const result = await runStaffDietaryReport(data.filters);
 
 			if (data.format === "csv") {

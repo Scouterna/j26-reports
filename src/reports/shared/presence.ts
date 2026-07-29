@@ -5,7 +5,7 @@ import {
 	PERIODS,
 	Q_CHILD_DAYS,
 	Q_STAFF_PERIODS,
-} from "./constants";
+} from "./camp";
 import type { ClassifiedPerson } from "./populations";
 import { asBool, asOptionIds, type QuestionMap } from "./values";
 

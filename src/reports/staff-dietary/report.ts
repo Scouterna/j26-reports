@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireUser } from "#/server/auth";
+import { roleForReport } from "#/lib/reports";
+import { requireReportRole } from "#/server/auth";
 import { withLogging } from "#/server/utils";
 import { runStaffDietaryReport, type StaffDietaryFilters } from "./core";
 
@@ -18,7 +19,7 @@ export const getStaffDietaryReport = createServerFn({ method: "GET" })
 	.validator((input: StaffDietaryFilters) => input)
 	.handler(({ data }) =>
 		withLogging("getStaffDietaryReport", async () => {
-			await requireUser();
+			await requireReportRole({ data: roleForReport("staff-dietary") });
 			return runStaffDietaryReport(data);
 		}),
 	);
